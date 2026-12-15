@@ -16,7 +16,7 @@ export function Card({
   return (
     <div className={"card " + className}>
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-base font-semibold text-slate-800">{title}</h2>}
           {action}
         </div>
@@ -48,7 +48,7 @@ export function Stat({
   return (
     <div className="card">
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={"mt-1 text-2xl font-bold " + toneClass}>{value}</p>
+      <p className={"mt-1 break-words text-lg font-bold leading-tight sm:text-2xl " + toneClass}>{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
     </div>
   );
@@ -152,7 +152,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 export function TableWrap({ children }: { children: ReactNode }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
       <table className="min-w-full divide-y divide-slate-200">{children}</table>
     </div>
   );

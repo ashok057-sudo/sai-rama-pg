@@ -89,14 +89,14 @@ export default function PaymentsPage() {
             {branch ? branch.name + " · " : ""}Bills are created automatically for active inmates.
           </p>
         </div>
-        <select className="field w-48" value={month} onChange={(e) => setMonth(e.target.value)}>
+        <select className="field w-full sm:w-48" value={month} onChange={(e) => setMonth(e.target.value)}>
           {monthOptions(18).map((m) => (
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}
         </select>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Billed" value={inr(billed)} />
         <Stat label="Collected" value={inr(collected)} tone="good" />
         <Stat label="Pending" value={inr(pending)} tone="bad" />

@@ -90,10 +90,10 @@ export default function MessPage() {
             {branch ? branch.name + " · " : ""}Daily menu, meal count and meal skips.
           </p>
         </div>
-        <input className="field w-44" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <input className="field w-full sm:w-44" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {MEALS.map((m) => (
           <Stat
             key={m.key}

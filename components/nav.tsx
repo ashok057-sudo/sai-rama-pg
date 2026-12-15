@@ -23,6 +23,10 @@ const LINKS: { href: string; label: string; icon: string; roles: Role[]; mobile?
   { href: "/settings", label: "Settings", icon: "⚙", roles: ["owner"] },
 ];
 
+function isActive(path: string, href: string) {
+  return path === href || (href !== "/" && path.startsWith(href + "/"));
+}
+
 export function Nav() {
   const path = usePathname();
   const { profile, role } = useAuth();
@@ -71,7 +75,7 @@ export function Nav() {
               href={l.href}
               className={cx(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
-                path === l.href ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-50",
+                isActive(path, l.href) ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-50",
               )}
             >
               <span className="w-4 text-center">{l.icon}</span>
@@ -88,17 +92,17 @@ export function Nav() {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="no-print flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white">
+      <header className="no-print sticky top-0 z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5 md:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white">
             SR
           </div>
-          <span className="text-sm font-bold">Sai Rama PG</span>
+          <span className="truncate text-sm font-bold">Sai Rama PG</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {showBranchPicker && (
             <select
-              className="field max-w-[8.5rem] py-1 text-xs"
+              className="field max-w-[8rem] py-1 text-xs"
               value={branchId || ""}
               onChange={(e) => setBranchId(e.target.value)}
             >
@@ -107,21 +111,28 @@ export function Nav() {
               ))}
             </select>
           )}
-          <button onClick={() => setOpen((v) => !v)} className="rounded-lg px-2 py-1 text-slate-600">
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Open menu"
+            className="rounded-lg px-2 py-1 text-lg leading-none text-slate-600"
+          >
             ☰
           </button>
         </div>
       </header>
 
       {open && (
-        <div className="no-print border-b border-slate-200 bg-white p-3 md:hidden">
+        <div className="no-print w-full shrink-0 border-b border-slate-200 bg-white p-3 md:hidden">
           <div className="grid grid-cols-2 gap-2">
             {visible.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className={cx(
+                  "rounded-lg border px-3 py-2 text-sm",
+                  isActive(path, l.href) ? "border-brand-500 bg-brand-50 font-semibold text-brand-800" : "border-slate-200",
+                )}
               >
                 {l.label}
               </Link>
@@ -134,18 +145,18 @@ export function Nav() {
       )}
 
       {/* Mobile bottom nav */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         {mobile.map((l) => (
           <Link
             key={l.href}
             href={l.href}
             className={cx(
-              "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]",
-              path === l.href ? "text-brand-700" : "text-slate-500",
+              "flex min-w-0 flex-1 flex-col items-center gap-0.5 overflow-hidden py-2 text-[11px]",
+              isActive(path, l.href) ? "text-brand-700" : "text-slate-500",
             )}
           >
             <span className="text-base leading-none">{l.icon}</span>
-            {l.label.split(" ")[0]}
+            <span className="max-w-full truncate">{l.label.split(" ")[0]}</span>
           </Link>
         ))}
       </nav>
