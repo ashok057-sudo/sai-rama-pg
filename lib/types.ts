@@ -19,6 +19,7 @@ export interface Branch {
   address: string | null;
   phone: string | null;
   is_active: boolean;
+  parent_id?: string | null;
 }
 
 export interface Room {
@@ -70,6 +71,7 @@ export interface Inmate {
   status: "active" | "vacated";
   vacate_date: string | null;
   notes: string | null;
+  portal_pin?: string | null;
 }
 
 export interface InvoiceBalance {

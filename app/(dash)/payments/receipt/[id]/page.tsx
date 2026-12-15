@@ -17,6 +17,8 @@ interface ReceiptData {
   invoice: { period_month: string; rent_amount: number; carry_forward: number; amount_paid: number; due_date: string } | null;
   received_by: string | null;
   balance: number;
+  branch: { name: string; address: string | null } | null;
+  business: { name?: string; address?: string } | null;
 }
 
 export default function ReceiptPage() {
@@ -30,17 +32,28 @@ export default function ReceiptPage() {
       const { data: p } = await db.from("payments").select("*").eq("id", params.id).maybeSingle();
       if (!p) return setLoading(false);
 
-      const [{ data: m }, { data: inv }] = await Promise.all([
-        db.from("inmates").select("full_name, mobile, code, monthly_rent").eq("id", p.inmate_id).maybeSingle(),
+      const [{ data: m }, { data: inv }, { data: biz }] = await Promise.all([
+        db.from("inmates").select("full_name, mobile, code, monthly_rent, branch_id").eq("id", p.inmate_id).maybeSingle(),
         p.invoice_id
           ? db.from("v_invoice_balance").select("period_month, rent_amount, carry_forward, amount_paid, due_date, balance").eq("id", p.invoice_id).maybeSingle()
           : Promise.resolve({ data: null }),
+        db.from("settings").select("value").eq("key", "business").maybeSingle(),
       ]);
 
       let receiver: string | null = null;
       if (p.received_by) {
         const { data: prof } = await db.from("profiles").select("full_name").eq("id", p.received_by).maybeSingle();
         receiver = prof?.full_name || null;
+      }
+
+      let branch: { name: string; address: string | null } | null = null;
+      if ((m as any)?.branch_id) {
+        const { data: br } = await db
+          .from("branches")
+          .select("name, address")
+          .eq("id", (m as any).branch_id)
+          .maybeSingle();
+        branch = (br as any) || null;
       }
 
       setData({
@@ -53,6 +66,8 @@ export default function ReceiptPage() {
         invoice: inv as any,
         received_by: receiver,
         balance: Number((inv as any)?.balance || 0),
+        branch,
+        business: ((biz as any)?.value || null) as { name?: string; address?: string } | null,
       });
       setLoading(false);
     })();
@@ -71,8 +86,13 @@ export default function ReceiptPage() {
       <div className="rounded-xl border border-slate-200 bg-white p-6">
         <div className="flex items-start justify-between border-b border-slate-200 pb-4">
           <div>
-            <h1 className="text-xl font-bold text-brand-800">Sai Rama Men&apos;s PG Hostel</h1>
-            <p className="text-sm text-slate-600">KPHB Colony, Hyderabad, Telangana</p>
+            <h1 className="break-words text-lg font-bold text-brand-800 sm:text-xl">
+              {data.business?.name || "Sai Rama Men's PG Hostel"}
+            </h1>
+            {data.branch?.name && <p className="text-sm font-medium text-slate-700">{data.branch.name}</p>}
+            <p className="text-sm text-slate-600">
+              {data.branch?.address || data.business?.address || "KPHB Colony, Hyderabad, Telangana"}
+            </p>
           </div>
           <div className="text-right">
             <p className="text-sm font-semibold">RENT RECEIPT</p>

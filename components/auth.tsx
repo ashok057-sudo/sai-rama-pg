@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isConfigured } from "@/lib/supabase";
 import type { Profile, Role } from "@/lib/types";
@@ -100,6 +101,12 @@ function LoginView() {
         <button onClick={resetPassword} className="mt-4 w-full text-sm text-brand-700 hover:underline">
           Forgot password?
         </button>
+
+        <div className="mt-5 border-t border-slate-200 pt-4 text-center">
+          <Link href="/inmate" className="text-sm font-medium text-brand-700 hover:underline">
+            Are you an inmate? Open inmate login →
+          </Link>
+        </div>
       </div>
     </div>
   );

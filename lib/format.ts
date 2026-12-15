@@ -45,6 +45,11 @@ export function monthOptions(count = 12): { value: string; label: string }[] {
   return out;
 }
 
+export function sixDigitPin(): string {
+  const n = Math.floor(100000 + Math.random() * 900000);
+  return String(n);
+}
+
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
 }

@@ -29,6 +29,13 @@ export function useBranch(): BranchState {
   return useContext(BranchContext);
 }
 
+/** Name to show in a branch picker. A sub-branch shows its parent first. */
+export function branchLabel(b: Branch, all: Branch[]): string {
+  if (!b.parent_id) return b.name;
+  const parent = all.find((p) => p.id === b.parent_id);
+  return parent ? `${parent.name} › ${b.name}` : b.name;
+}
+
 export function BranchProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -37,12 +44,25 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState("");
 
   const reload = useCallback(async () => {
-    const { data, error } = await supabase()
+    let rows: any[] | null = null;
+    let loadError: { message: string } | null = null;
+    const withParent = await supabase()
       .from("branches")
-      .select("id, name, address, phone, is_active")
+      .select("id, name, address, phone, is_active, parent_id")
       .order("created_at");
-    if (error) setError(error.message);
-    const list = ((data || []) as Branch[]).filter((b) => b.is_active);
+    if (withParent.error) {
+      // The sub-branch database update may not be run yet.
+      const plain = await supabase()
+        .from("branches")
+        .select("id, name, address, phone, is_active")
+        .order("created_at");
+      rows = plain.data;
+      loadError = plain.error;
+    } else {
+      rows = withParent.data;
+    }
+    if (loadError) setError(loadError.message);
+    const list = ((rows || []) as Branch[]).filter((b) => b.is_active);
     setBranches(list);
     setBranchIdState((current) => {
       if (current && list.some((b) => b.id === current)) return current;

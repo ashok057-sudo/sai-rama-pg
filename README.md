@@ -19,10 +19,16 @@ Installs as an app (PWA).
 | Complaints | Register, assign, resolve |
 | Vacating | Settlement, bed freed, records kept |
 | Reports | CSV and Excel exports, PDF by print |
-| Settings | Rates, timings, policy, staff roles, branches |
+| Settings | Rates, timings, policy, staff roles, branches and sub-branches |
+| Inmate login (`/inmate`) | Inmate signs in with mobile number + 6-digit PIN. Sees own rent bills and fee receipts. |
 
 More than one building? Each **branch** has its own rooms, inmates, rent, expenses, mess and
-complaints. Switch branch from the menu. Add a branch in **Settings → Branches**.
+complaints. Switch branch from the menu. Add or delete a branch, or add a **sub-branch** under
+a branch, in **Settings → Branches and sub-branches** (owner and manager).
+
+To let an inmate sign in: open the inmate record, click **Create login PIN**, and give the
+inmate their mobile number and PIN. They open `/inmate` (link on the login screen) to see
+their rent bills and print fee receipts.
 
 ## Setup (about 20 minutes)
 
@@ -32,15 +38,17 @@ complaints. Switch branch from the menu. Add a branch in **Settings → Branches
    folder), and run it.
 3. Run `../files/branches-update.sql` the same way. This adds the branch level and keeps your
    rooms in one branch, called Main Branch (KPHB).
-4. Run this line:
+4. Run `../files/subbranches-and-inmate-portal.sql` the same way. This adds sub-branches and
+   the inmate login. It is safe to run again.
+5. Run this line:
    ```sql
    select public.seed_initial_data();
    ```
    This also adds your 44 rooms with their real sharing numbers (156 beds). Rent follows the
    sharing: 2 = ₹9,000, 3 = ₹8,000, 4 = ₹7,000, 5 = ₹6,500. Change any room in
    **Rooms → Room setup**.
-5. Go to **Authentication → Users → Add user**. Make the owner account with email and password.
-6. Copy that user's id, then run:
+6. Go to **Authentication → Users → Add user**. Make the owner account with email and password.
+7. Copy that user's id, then run:
    ```sql
    update public.profiles set role = 'owner' where id = '<paste-user-id>';
    ```

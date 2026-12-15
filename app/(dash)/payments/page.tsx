@@ -26,7 +26,7 @@ export default function PaymentsPage() {
   const [paidOn, setPaidOn] = useState(today());
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
-  const [savedReceipt, setSavedReceipt] = useState<string | null>(null);
+  const [savedReceipt, setSavedReceipt] = useState<{ no: string; paymentId: string | null } | null>(null);
 
   const load = useCallback(async () => {
     if (!branchId) return;
@@ -59,20 +59,24 @@ export default function PaymentsPage() {
     setError("");
 
     const receipt = await nextReceiptNo();
-    const { error } = await supabase().from("payments").insert({
-      invoice_id: target.id,
-      inmate_id: target.inmate_id,
-      amount: amt,
-      method,
-      paid_on: paidOn,
-      reference: reference || null,
-      receipt_no: receipt,
-      received_by: profile?.id,
-    });
+    const { data: saved, error } = await supabase()
+      .from("payments")
+      .insert({
+        invoice_id: target.id,
+        inmate_id: target.inmate_id,
+        amount: amt,
+        method,
+        paid_on: paidOn,
+        reference: reference || null,
+        receipt_no: receipt,
+        received_by: profile?.id,
+      })
+      .select("id")
+      .single();
 
     setBusy(false);
     if (error) return setError(error.message);
-    setSavedReceipt(receipt);
+    setSavedReceipt({ no: receipt, paymentId: saved?.id || null });
     await load();
   }
 
@@ -193,11 +197,20 @@ export default function PaymentsPage() {
             {savedReceipt ? (
               <div className="space-y-2">
                 <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
-                  Payment saved. Receipt {savedReceipt}.
+                  Payment saved. Receipt {savedReceipt.no}.
                 </p>
-                <Link href="/payments" onClick={() => setTarget(null)} className="btn-primary w-full">
+                {savedReceipt.paymentId && (
+                  <Link
+                    href={`/payments/receipt/${savedReceipt.paymentId}`}
+                    onClick={() => setTarget(null)}
+                    className="btn-primary w-full"
+                  >
+                    Open fee receipt
+                  </Link>
+                )}
+                <button className="btn-ghost w-full" onClick={() => setTarget(null)}>
                   Done
-                </Link>
+                </button>
               </div>
             ) : (
               <button className="btn-primary w-full" disabled={busy}>

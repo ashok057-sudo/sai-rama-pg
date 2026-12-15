@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./auth";
-import { useBranch } from "./branch";
+import { branchLabel, useBranch } from "./branch";
 import { cx } from "@/lib/format";
 import type { Role } from "@/lib/types";
 
@@ -20,7 +20,7 @@ const LINKS: { href: string; label: string; icon: string; roles: Role[]; mobile?
   { href: "/complaints", label: "Complaints", icon: "✎", roles: ["owner", "manager", "accountant", "staff"] },
   { href: "/vacating", label: "Vacating", icon: "⤺", roles: ["owner", "manager"] },
   { href: "/reports", label: "Reports", icon: "⇩", roles: ["owner", "manager", "accountant"] },
-  { href: "/settings", label: "Settings", icon: "⚙", roles: ["owner"] },
+  { href: "/settings", label: "Settings", icon: "⚙", roles: ["owner", "manager"] },
 ];
 
 function isActive(path: string, href: string) {
@@ -63,7 +63,7 @@ export function Nav() {
               onChange={(e) => setBranchId(e.target.value)}
             >
               {branches.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
+                <option key={b.id} value={b.id}>{branchLabel(b, branches)}</option>
               ))}
             </select>
           </div>
@@ -107,7 +107,7 @@ export function Nav() {
               onChange={(e) => setBranchId(e.target.value)}
             >
               {branches.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
+                <option key={b.id} value={b.id}>{branchLabel(b, branches)}</option>
               ))}
             </select>
           )}

@@ -6,8 +6,8 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { signedUrl } from "@/lib/data";
 import { useAuth } from "@/components/auth";
-import { Badge, Card, Empty, Spinner, TableWrap } from "@/components/ui";
-import { dateLabel, inr, monthLabel } from "@/lib/format";
+import { Badge, Card, Empty, ErrorText, Spinner, TableWrap } from "@/components/ui";
+import { dateLabel, inr, monthLabel, sixDigitPin } from "@/lib/format";
 import type { Inmate, InvoiceBalance, Payment, Room } from "@/lib/types";
 
 export default function InmateDetail() {
@@ -22,6 +22,27 @@ export default function InmateDetail() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [idFile, setIdFile] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinMsg, setPinMsg] = useState("");
+  const [pinErr, setPinErr] = useState("");
+
+  async function makePin() {
+    if (!inmate) return;
+    setPinBusy(true);
+    setPinMsg("");
+    setPinErr("");
+    const pin = sixDigitPin();
+    const { error } = await supabase().from("inmates").update({ portal_pin: pin }).eq("id", inmate.id);
+    setPinBusy(false);
+    if (error) {
+      if (/portal_pin|schema cache|column/i.test(error.message)) {
+        return setPinErr("Run files/subbranches-and-inmate-portal.sql in the Supabase SQL Editor first.");
+      }
+      return setPinErr(error.message);
+    }
+    setInmate({ ...inmate, portal_pin: pin });
+    setPinMsg("New PIN saved. Give the mobile number and PIN to the inmate.");
+  }
 
   useEffect(() => {
     (async () => {
@@ -120,6 +141,32 @@ export default function InmateDetail() {
           </a>
         )}
       </Card>
+
+      {can(["owner", "manager"]) && (
+        <Card title="Inmate login">
+          <p className="text-sm text-slate-600">
+            The inmate can open <Link href="/inmate" className="font-medium text-brand-700 hover:underline">Inmate login</Link>{" "}
+            with their mobile number and this 6-digit PIN. They can see only their own room, rent bills and fee receipts.
+          </p>
+          <div className="mt-3 flex flex-col gap-3 rounded-lg bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs uppercase tracking-wide text-slate-500">Mobile number</p>
+              <p className="text-lg font-semibold">{inmate.mobile}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wide text-slate-500">Login PIN</p>
+              <p className="text-lg font-bold tracking-widest text-brand-800">
+                {inmate.portal_pin || "Not set"}
+              </p>
+            </div>
+            <button className="btn-primary" onClick={makePin} disabled={pinBusy}>
+              {pinBusy ? "Saving…" : inmate.portal_pin ? "Make a new PIN" : "Create login PIN"}
+            </button>
+          </div>
+          {pinMsg && <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">{pinMsg}</p>}
+          {pinErr && <div className="mt-2"><ErrorText>{pinErr}</ErrorText></div>}
+        </Card>
+      )}
 
       <Card title="Rent statement">
         {invoices.length === 0 ? (
