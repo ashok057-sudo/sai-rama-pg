@@ -1,0 +1,13 @@
+{
+  "name": "Sai Rama Men's PG Management",
+  "short_name": "Sai Rama PG",
+  "description": "Hostel management for Sai Rama Men's PG, KPHB Colony, Hyderabad.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#027a48",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
