@@ -24,6 +24,7 @@ export default function ComplaintsPage() {
 
   const [rows, setRows] = useState<Complaint[]>([]);
   const [staff, setStaff] = useState<Profile[]>([]);
+  const [inmates, setInmates] = useState<{ id: string; full_name: string; room_number: string | null }[]>([]);
   const [tab, setTab] = useState<ComplaintStatus | "all">("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,13 +43,24 @@ export default function ComplaintsPage() {
     if (!branchId) return;
     setLoading(true);
     const db = supabase();
-    const [{ data, error }, { data: p }] = await Promise.all([
+    const [{ data, error }, { data: p }, { data: inm }, { data: rms }] = await Promise.all([
       db.from("complaints").select("*").eq("branch_id", branchId).order("created_at", { ascending: false }),
       db.from("profiles").select("id, full_name, role, phone, is_active").eq("is_active", true),
+      db.from("inmates").select("id, full_name, room_id").eq("branch_id", branchId),
+      db.from("rooms").select("id, room_number").eq("branch_id", branchId),
     ]);
     if (error) setError(error.message);
     setRows((data || []) as Complaint[]);
     setStaff((p || []) as Profile[]);
+    const roomNo: Record<string, string> = {};
+    ((rms || []) as { id: string; room_number: string }[]).forEach((r) => (roomNo[r.id] = r.room_number));
+    setInmates(
+      ((inm || []) as { id: string; full_name: string; room_id: string | null }[]).map((i) => ({
+        id: i.id,
+        full_name: i.full_name,
+        room_number: i.room_id ? roomNo[i.room_id] || null : null,
+      })),
+    );
     setLoading(false);
   }, [branchId]);
 
@@ -98,6 +110,13 @@ export default function ComplaintsPage() {
 
   const tone = (s: ComplaintStatus) => (s === "new" ? "red" : s === "in_progress" ? "amber" : "green");
 
+  function inmateLine(id: string | null | undefined) {
+    if (!id) return "";
+    const i = inmates.find((x) => x.id === id);
+    if (!i) return "By inmate";
+    return `By inmate: ${i.full_name}${i.room_number ? ` · Room ${i.room_number}` : ""}`;
+  }
+
   if (loading) return <Spinner />;
 
   return (
@@ -139,6 +158,9 @@ export default function ComplaintsPage() {
                 <div>
                   <p className="text-sm font-semibold">{COMPLAINT_LABEL[c.category] || c.category}</p>
                   <p className="text-xs text-slate-500">{dateLabel(c.created_at.slice(0, 10))}</p>
+                  {c.inmate_id && (
+                    <p className="mt-1 text-xs font-medium text-brand-700">{inmateLine(c.inmate_id)}</p>
+                  )}
                 </div>
                 <Badge tone={tone(c.status) as any}>{c.status.replace("_", " ")}</Badge>
               </div>

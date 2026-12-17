@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Badge, Card, Empty, ErrorText, Field, Spinner, Stat, TableWrap } from "@/components/ui";
 import { dateLabel, inr, monthLabel } from "@/lib/format";
+import { COMPLAINT_LABEL } from "@/lib/types";
 
 const TOKEN_KEY = "srpg-inmate-token";
 
@@ -56,11 +57,22 @@ interface PortalPayment {
   received_by: string | null;
 }
 
+interface PortalComplaint {
+  id: string;
+  category: string;
+  description: string;
+  status: "new" | "in_progress" | "completed";
+  resolution: string | null;
+  resolved_on: string | null;
+  created_at: string;
+}
+
 interface PortalData {
   ok: boolean;
   inmate: PortalInmate;
   invoices: PortalInvoice[];
   payments: PortalPayment[];
+  complaints?: PortalComplaint[];
 }
 
 function friendlyError(message: string): string {
@@ -80,6 +92,11 @@ export default function InmatePortalPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [receipt, setReceipt] = useState<PortalPayment | null>(null);
+  const [cCategory, setCCategory] = useState("water");
+  const [cText, setCText] = useState("");
+  const [cBusy, setCBusy] = useState(false);
+  const [cError, setCError] = useState("");
+  const [cNotice, setCNotice] = useState("");
 
   async function loadData(t: string, showError = true): Promise<boolean> {
     const { data: res, error: err } = await supabase().rpc("inmate_portal_data", { p_token: t });
@@ -138,6 +155,36 @@ export default function InmatePortalPage() {
       return;
     }
     setPin("");
+  }
+
+  async function submitComplaint(e: React.FormEvent) {
+    e.preventDefault();
+    if (!token) return;
+    setCError("");
+    setCNotice("");
+    if (cText.trim().length < 5) return setCError("Write what the problem is.");
+    setCBusy(true);
+    const { data: res, error: err } = await supabase().rpc("inmate_portal_raise_complaint", {
+      p_token: token,
+      p_category: cCategory,
+      p_description: cText.trim(),
+    });
+    if (err) {
+      setCBusy(false);
+      if (/function|schema cache/i.test(err.message)) {
+        return setCError("Complaint box is not switched on yet. Ask the office to run files/inmate-complaints.sql in Supabase.");
+      }
+      return setCError(friendlyError(err.message));
+    }
+    const out = res as { ok: boolean; error?: string } | null;
+    if (!out?.ok) {
+      setCBusy(false);
+      return setCError(out?.error || "Could not save the complaint. Please try again.");
+    }
+    setCText("");
+    setCNotice("Complaint sent to the office. You can see the status below.");
+    await loadData(token, false);
+    setCBusy(false);
   }
 
   async function signOut() {
@@ -363,6 +410,62 @@ export default function InmatePortalPage() {
           <Stat label="Advance paid" value={inr(m.advance_paid)} />
           <Stat label="Pending rent" value={inr(pending)} tone={pending > 0 ? "bad" : "good"} />
         </div>
+
+        <Card title="Raise a complaint">
+          <p className="text-sm text-slate-600">
+            Tell the office about a problem in your room or building, for example water, fan or bathroom.
+          </p>
+          {cNotice && <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">{cNotice}</p>}
+          {cError && (
+            <div className="mt-3">
+              <ErrorText>{cError}</ErrorText>
+            </div>
+          )}
+          <form onSubmit={submitComplaint} className="mt-3 space-y-3">
+            <Field label="What is the problem about?">
+              <select className="field" value={cCategory} onChange={(e) => setCCategory(e.target.value)}>
+                {Object.entries(COMPLAINT_LABEL).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Write the problem" hint="Example: Fan is not working in my room">
+              <textarea
+                className="field"
+                rows={3}
+                value={cText}
+                onChange={(e) => setCText(e.target.value)}
+                maxLength={1000}
+                required
+              />
+            </Field>
+            <button className="btn-primary w-full sm:w-auto" disabled={cBusy}>
+              {cBusy ? "Sending…" : "Send complaint"}
+            </button>
+          </form>
+          {(data.complaints || []).length > 0 && (
+            <div className="mt-4 border-t border-slate-200 pt-3">
+              <p className="text-xs uppercase tracking-wide text-slate-500">Your complaints</p>
+              <ul className="mt-2 divide-y divide-slate-100">
+                {(data.complaints || []).map((c) => (
+                  <li key={c.id} className="py-2 text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium">{COMPLAINT_LABEL[c.category] || c.category}</p>
+                      <Badge tone={c.status === "completed" ? "green" : c.status === "in_progress" ? "amber" : "red"}>
+                        {c.status.replace("_", " ")}
+                      </Badge>
+                    </div>
+                    <p className="text-slate-700">{c.description}</p>
+                    <p className="text-xs text-slate-500">{dateLabel(c.created_at.slice(0, 10))}</p>
+                    {c.resolution && <p className="text-xs text-brand-700">Office: {c.resolution}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
 
         <Card title="Rent bills">
           {data.invoices.length === 0 ? (

@@ -118,6 +118,7 @@ export interface Expense {
 export interface Complaint {
   id: string;
   branch_id: string;
+  inmate_id?: string | null;
   category: string;
   description: string;
   status: ComplaintStatus;
