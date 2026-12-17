@@ -92,7 +92,7 @@ export default function DashboardPage() {
   const chart = [...fin].reverse().map((m) => ({ ...m, name: monthLabel(m.month).split(" ")[0] }));
   const pie = [
     { name: "Occupied", value: beds?.occupied_beds || 0, fill: "#dc2626" },
-    { name: "Available", value: beds?.available_beds || 0, fill: "#6366f1" },
+    { name: "Available", value: beds?.available_beds || 0, fill: "#3b82f6" },
     { name: "Reserved", value: beds?.reserved_beds || 0, fill: "#f59e0b" },
     { name: "Maintenance", value: beds?.maintenance_beds || 0, fill: "#94a3b8" },
   ];
@@ -164,7 +164,7 @@ export default function DashboardPage() {
                   <XAxis dataKey="name" fontSize={12} />
                   <YAxis fontSize={12} width={60} />
                   <Tooltip formatter={(v: any) => inr(Number(v))} />
-                  <Bar dataKey="total_income" name="Income" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="total_income" name="Income" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="total_expenses" name="Expenses" fill="#f04343" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -205,7 +205,7 @@ export default function DashboardPage() {
               <XAxis dataKey="name" fontSize={12} />
               <YAxis fontSize={12} width={60} />
               <Tooltip formatter={(v: any) => inr(Number(v))} />
-              <Line type="monotone" dataKey="total_income" name="Income" stroke="#4338ca" strokeWidth={2} />
+              <Line type="monotone" dataKey="total_income" name="Income" stroke="#1d4ed8" strokeWidth={2} />
               <Line type="monotone" dataKey="pending_rent" name="Pending" stroke="#f59e0b" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
@@ -218,7 +218,7 @@ export default function DashboardPage() {
           <span className="font-medium">New Admission</span>
         </Link>
         <Link href="/payments" className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-base text-indigo-700">₹</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-base text-blue-700">₹</span>
           <span className="font-medium">Collect Rent</span>
         </Link>
         <Link href="/complaints" className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
