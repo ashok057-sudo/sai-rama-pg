@@ -31,11 +31,13 @@ export function Stat({
   value,
   hint,
   tone = "default",
+  icon,
 }: {
   label: string;
   value: ReactNode;
   hint?: string;
   tone?: "default" | "good" | "bad" | "warn";
+  icon?: string;
 }) {
   const toneClass =
     tone === "good"
@@ -45,11 +47,43 @@ export function Stat({
         : tone === "warn"
           ? "text-amber-600"
           : "text-slate-900";
+  const chipClass =
+    tone === "good" ? "bg-brand-50 text-brand-700"
+      : tone === "bad" ? "bg-red-50 text-red-600"
+        : tone === "warn" ? "bg-amber-50 text-amber-600"
+          : "bg-slate-100 text-slate-600";
   return (
-    <div className="card">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={"mt-1 break-words text-lg font-bold leading-tight sm:text-2xl " + toneClass}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+    <div className="card flex items-start gap-3">
+      {icon && (
+        <span
+          className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base " + chipClass}
+          aria-hidden
+        >
+          {icon}
+        </span>
+      )}
+      <div className="min-w-0">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+        <p className={"mt-1 break-words text-lg font-bold leading-tight sm:text-2xl " + toneClass}>{value}</p>
+        {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      </div>
+    </div>
+  );
+}
+
+export function BrandMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  const cls =
+    size === "sm" ? "h-8 w-8 rounded-lg text-xs"
+      : size === "lg" ? "h-14 w-14 rounded-2xl text-2xl"
+        : "h-9 w-9 rounded-xl text-sm";
+  return (
+    <div
+      className={
+        "flex shrink-0 items-center justify-center bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 font-bold text-white shadow-sm ring-1 ring-white/25 " +
+        cls
+      }
+    >
+      SR
     </div>
   );
 }

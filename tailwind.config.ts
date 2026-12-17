@@ -4,6 +4,9 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      boxShadow: {
+        soft: "0 1px 2px rgba(16,24,40,.04), 0 10px 28px -14px rgba(5,96,58,.35)",
+      },
       colors: {
         brand: {
           50: "#ecfdf3",

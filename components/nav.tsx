@@ -44,19 +44,19 @@ export function Nav() {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="no-print hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
-        <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
+      <aside className="no-print hidden w-60 shrink-0 flex-col bg-gradient-to-b from-brand-900 via-brand-900 to-brand-800 text-white shadow-xl md:flex">
+        <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-sm font-bold text-white ring-1 ring-white/25">
             SR
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold leading-tight">Sai Rama Men&apos;s PG</p>
-            <p className="text-xs text-slate-500">Management</p>
+            <p className="truncate text-sm font-bold leading-tight text-white">Sai Rama Men&apos;s PG</p>
+            <p className="text-xs text-brand-100/70">Management</p>
           </div>
         </div>
         {showBranchPicker && (
-          <div className="border-b border-slate-200 px-3 py-2">
-            <label className="label">Branch</label>
+          <div className="border-b border-white/10 px-3 py-2">
+            <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-brand-100/70">Branch</label>
             <select
               className="field py-1.5 text-sm"
               value={branchId || ""}
@@ -74,8 +74,10 @@ export function Nav() {
               key={l.href}
               href={l.href}
               className={cx(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
-                isActive(path, l.href) ? "bg-brand-50 text-brand-800" : "text-slate-600 hover:bg-slate-50",
+                "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
+                isActive(path, l.href)
+                  ? "bg-white/15 text-white shadow-sm ring-1 ring-white/10"
+                  : "text-brand-50/75 hover:bg-white/10 hover:text-white",
               )}
             >
               <span className="w-4 text-center">{l.icon}</span>
@@ -83,9 +85,10 @@ export function Nav() {
             </Link>
           ))}
         </nav>
-        <div className="border-t border-slate-200 p-3">
-          <p className="truncate text-sm font-medium">{profile?.full_name}</p>
-          <button onClick={signOut} className="mt-1 text-xs text-slate-500 hover:text-red-600">
+        <div className="border-t border-white/10 p-3">
+          <p className="truncate text-sm font-semibold text-white">{profile?.full_name}</p>
+          <p className="text-xs text-brand-100/70">{role ? role.charAt(0).toUpperCase() + role.slice(1) : ""}</p>
+          <button onClick={signOut} className="mt-1 text-xs text-brand-100/80 hover:text-red-200">
             Sign out
           </button>
         </div>
@@ -94,7 +97,7 @@ export function Nav() {
       {/* Mobile top bar */}
       <header className="no-print sticky top-0 z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5 md:hidden">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-800 text-xs font-bold text-white">
             SR
           </div>
           <span className="truncate text-sm font-bold">Sai Rama PG</span>
@@ -152,7 +155,7 @@ export function Nav() {
             href={l.href}
             className={cx(
               "flex min-w-0 flex-1 flex-col items-center gap-0.5 overflow-hidden py-2 text-[11px]",
-              isActive(path, l.href) ? "text-brand-700" : "text-slate-500",
+              isActive(path, l.href) ? "font-semibold text-brand-700" : "text-slate-500",
             )}
           >
             <span className="text-base leading-none">{l.icon}</span>

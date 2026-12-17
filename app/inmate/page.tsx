@@ -158,7 +158,7 @@ export default function InmatePortalPage() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-50">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600">
         <Spinner />
       </div>
     );
@@ -166,10 +166,12 @@ export default function InmatePortalPage() {
 
   if (!data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-50 p-4">
-        <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-lg">
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-4">
+        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-400/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl" />
+        <div className="relative w-full max-w-sm rounded-3xl bg-white p-7 shadow-2xl ring-1 ring-white/40">
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-2xl font-bold text-white">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 text-2xl font-bold text-white shadow-lg ring-1 ring-white/30">
               SR
             </div>
             <h1 className="text-xl font-bold text-slate-900">Inmate login</h1>
@@ -240,15 +242,22 @@ export default function InmatePortalPage() {
             </button>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+            <div className="h-1.5 bg-gradient-to-r from-brand-900 via-brand-600 to-brand-400" />
+            <div className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 text-sm font-bold text-white">
+                  SR
+                </div>
+                <div className="min-w-0">
                 <h1 className="break-words text-lg font-bold text-brand-800 sm:text-xl">{m.hostel_name}</h1>
                 {m.branch_name && <p className="text-sm font-medium text-slate-700">{m.branch_name}</p>}
                 <p className="text-sm text-slate-600">{m.branch_address || m.hostel_address}</p>
+                </div>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-semibold">RENT RECEIPT</p>
+                <p className="inline-block rounded-md bg-brand-50 px-2 py-0.5 text-sm font-semibold text-brand-800">RENT RECEIPT</p>
                 <p className="text-xs text-slate-500">{receipt.receipt_no || "—"}</p>
               </div>
             </div>
@@ -308,6 +317,7 @@ export default function InmatePortalPage() {
             <p className="mt-6 text-center text-[11px] text-slate-400">
               This is a computer generated receipt. Keep it for your records.
             </p>
+            </div>
           </div>
         </div>
       </div>
@@ -316,10 +326,10 @@ export default function InmatePortalPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white">
+      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-800 text-xs font-bold text-white">
               SR
             </div>
             <div className="min-w-0">

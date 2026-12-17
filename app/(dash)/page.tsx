@@ -99,40 +99,56 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold md:text-2xl">Namaste, {profile?.full_name}</h1>
-          <p className="text-sm text-slate-500">
-            {branch?.name || "Sai Rama Men&apos;s PG"} · {role}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-5 text-white shadow-soft sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-brand-400/20 blur-2xl" />
+        <div className="relative">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-100/80">Dashboard</p>
+          <h1 className="mt-1 text-2xl font-bold md:text-3xl">Namaste, {profile?.full_name}</h1>
+          <p className="mt-1 text-sm text-brand-50/85">
+            {branch?.name || "Sai Rama Men's PG"} · {role}
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full bg-white/15 px-3 py-1 font-medium text-white ring-1 ring-white/15">
+              {new Date().toLocaleDateString("en-IN", { dateStyle: "full" })}
+            </span>
+            {role !== "staff" && extra.pending > 0 && (
+              <Link
+                href="/payments"
+                className="rounded-full bg-amber-300/20 px-3 py-1 font-semibold text-amber-100 ring-1 ring-amber-200/30 hover:bg-amber-300/30"
+              >
+                Pending rent {inr(extra.pending)} →
+              </Link>
+            )}
+          </div>
         </div>
-        <p className="text-sm text-slate-500">{new Date().toLocaleDateString("en-IN", { dateStyle: "full" })}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Total Rooms" value={beds?.total_rooms ?? 0} />
-        <Stat label="Total Beds" value={beds?.total_beds ?? 0} />
-        <Stat label="Occupied Beds" value={beds?.occupied_beds ?? 0} tone="bad" />
-        <Stat label="Available Beds" value={beds?.available_beds ?? 0} tone="good" />
-        <Stat label="Active Inmates" value={beds?.active_inmates ?? 0} />
-        <Stat label="New Admissions" value={extra.admissionsMonth} hint="This month" />
-        <Stat label="Vacated" value={extra.vacatedMonth} hint="This month" />
-        <Stat label="Today In / Out" value={`${extra.todayIn} / ${extra.todayOut}`} hint="Admissions / Vacations" />
+        <Stat label="Total Rooms" value={beds?.total_rooms ?? 0} icon="▤" />
+        <Stat label="Total Beds" value={beds?.total_beds ?? 0} icon="▦" />
+        <Stat label="Occupied Beds" value={beds?.occupied_beds ?? 0} tone="bad" icon="◉" />
+        <Stat label="Available Beds" value={beds?.available_beds ?? 0} tone="good" icon="✓" />
+        <Stat label="Active Inmates" value={beds?.active_inmates ?? 0} icon="☺" />
+        <Stat label="New Admissions" value={extra.admissionsMonth} hint="This month" icon="＋" />
+        <Stat label="Vacated" value={extra.vacatedMonth} hint="This month" icon="⤺" />
+        <Stat label="Today In / Out" value={`${extra.todayIn} / ${extra.todayOut}`} hint="Admissions / Vacations" icon="⇄" />
       </div>
 
       {role !== "staff" && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Rent Collected" value={inr(now.rent_collected)} hint={monthLabel(now.month)} tone="good" />
-          <Stat label="Other Income" value={inr(now.other_income)} hint="Not rent" />
-          <Stat label="Expenses" value={inr(now.total_expenses)} tone="bad" />
-          <Stat label="Net Profit" value={inr(profit)} tone={profit >= 0 ? "good" : "bad"} />
-          <Stat label="Pending Rent" value={inr(extra.pending)} tone="warn" hint="Not counted as income" />
-          <Stat label="Received Income" value={inr(now.total_income)} hint="Rent collected + other" />
+          <Stat label="Rent Collected" value={inr(now.rent_collected)} hint={monthLabel(now.month)} tone="good" icon="₹" />
+          <Stat label="Other Income" value={inr(now.other_income)} hint="Not rent" icon="✚" />
+          <Stat label="Expenses" value={inr(now.total_expenses)} tone="bad" icon="↧" />
+          <Stat label="Net Profit" value={inr(profit)} tone={profit >= 0 ? "good" : "bad"} icon="▲" />
+          <Stat label="Pending Rent" value={inr(extra.pending)} tone="warn" hint="Not counted as income" icon="◷" />
+          <Stat label="Received Income" value={inr(now.total_income)} hint="Rent collected + other" icon="◔" />
           <Stat
             label="Occupancy"
             value={`${beds && beds.total_beds ? Math.round((beds.occupied_beds / beds.total_beds) * 100) : 0}%`}
+            icon="◉"
           />
-          <Stat label="Revenue (Rent)" value={inr(now.rent_collected)} hint="This month" />
+          <Stat label="Revenue (Rent)" value={inr(now.rent_collected)} hint="This month" icon="◆" />
         </div>
       )}
 
@@ -197,27 +213,27 @@ export default function DashboardPage() {
       </Card>
 
       <div className={cx("grid gap-3", role === "owner" || role === "manager" ? "grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-3")}>
-        <Link href="/inmates/new" className="card flex items-center justify-between hover:border-brand-400">
+        <Link href="/inmates/new" className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-base text-brand-700">＋</span>
           <span className="font-medium">New Admission</span>
-          <span className="text-brand-600">＋</span>
         </Link>
-        <Link href="/payments" className="card flex items-center justify-between hover:border-brand-400">
+        <Link href="/payments" className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-base text-emerald-700">₹</span>
           <span className="font-medium">Collect Rent</span>
-          <span className="text-brand-600">₹</span>
         </Link>
-        <Link href="/complaints" className="card flex items-center justify-between hover:border-brand-400">
+        <Link href="/complaints" className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-base text-amber-700">✎</span>
           <span className="font-medium">Complaints</span>
-          <span className="text-brand-600">✎</span>
         </Link>
         {(role === "owner" || role === "manager") && (
           <>
-            <Link href="/rooms/setup" className="card flex items-center justify-between hover:border-brand-400">
+            <Link href="/rooms/setup" className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-base text-sky-700">▤</span>
               <span className="font-medium">Room setup</span>
-              <span className="text-brand-600">▤</span>
             </Link>
-            <Link href="/settings" className="card flex items-center justify-between hover:border-brand-400">
+            <Link href="/settings" className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:border-brand-300">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-base text-slate-700">⚙</span>
               <span className="font-medium">Branches</span>
-              <span className="text-brand-600">⚙</span>
             </Link>
           </>
         )}

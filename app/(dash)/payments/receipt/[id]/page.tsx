@@ -83,19 +83,26 @@ export default function ReceiptPage() {
         <button className="btn-primary" onClick={() => window.print()}>Print / Save as PDF</button>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft print:shadow-none">
+        <div className="h-1.5 bg-gradient-to-r from-brand-900 via-brand-600 to-brand-400" />
+        <div className="p-6">
         <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-          <div>
-            <h1 className="break-words text-lg font-bold text-brand-800 sm:text-xl">
-              {data.business?.name || "Sai Rama Men's PG Hostel"}
-            </h1>
-            {data.branch?.name && <p className="text-sm font-medium text-slate-700">{data.branch.name}</p>}
-            <p className="text-sm text-slate-600">
-              {data.branch?.address || data.business?.address || "KPHB Colony, Hyderabad, Telangana"}
-            </p>
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 text-sm font-bold text-white">
+              SR
+            </div>
+            <div>
+              <h1 className="break-words text-lg font-bold text-brand-800 sm:text-xl">
+                {data.business?.name || "Sai Rama Men's PG Hostel"}
+              </h1>
+              {data.branch?.name && <p className="text-sm font-medium text-slate-700">{data.branch.name}</p>}
+              <p className="text-sm text-slate-600">
+                {data.branch?.address || data.business?.address || "KPHB Colony, Hyderabad, Telangana"}
+              </p>
+            </div>
           </div>
           <div className="text-right">
-            <p className="text-sm font-semibold">RENT RECEIPT</p>
+            <p className="inline-block rounded-md bg-brand-50 px-2 py-0.5 text-sm font-semibold text-brand-800">RENT RECEIPT</p>
             <p className="text-xs text-slate-500">{data.receipt_no || "—"}</p>
           </div>
         </div>
@@ -155,6 +162,7 @@ export default function ReceiptPage() {
         <p className="mt-6 text-center text-[11px] text-slate-400">
           This is a computer generated receipt. Keep it for your records.
         </p>
+        </div>
       </div>
     </div>
   );

@@ -52,10 +52,12 @@ function LoginView() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-50 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-lg">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-4">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-400/25 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl" />
+      <div className="relative w-full max-w-sm rounded-3xl bg-white p-7 shadow-2xl ring-1 ring-white/40">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-2xl font-bold text-white">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 text-2xl font-bold text-white shadow-lg ring-1 ring-white/30">
             SR
           </div>
           <h1 className="text-xl font-bold text-slate-900">Sai Rama Men&apos;s PG</h1>
@@ -165,7 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   if (!profile) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-brand-50 p-6 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-6 text-center">
         <p className="text-lg font-semibold">Your account has no staff profile yet.</p>
         <p className="text-sm text-slate-600">
           Ask the owner to set your role in the staff list, then sign in again.
