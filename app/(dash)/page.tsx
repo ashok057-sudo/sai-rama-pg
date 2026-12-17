@@ -18,7 +18,7 @@ import {
 } from "recharts";
 import { supabase } from "@/lib/supabase";
 import { ensureInvoices, loadBedSummary, loadFinance, totalPending } from "@/lib/data";
-import { inr, monthLabel, thisMonth, today } from "@/lib/format";
+import { cx, inr, monthLabel, thisMonth, today } from "@/lib/format";
 import { Card, Stat, Spinner } from "@/components/ui";
 import { useAuth } from "@/components/auth";
 import { useBranch } from "@/components/branch";
@@ -196,7 +196,7 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={cx("grid gap-3", role === "owner" || role === "manager" ? "grid-cols-2 lg:grid-cols-5" : "sm:grid-cols-3")}>
         <Link href="/inmates/new" className="card flex items-center justify-between hover:border-brand-400">
           <span className="font-medium">New Admission</span>
           <span className="text-brand-600">＋</span>
@@ -209,6 +209,18 @@ export default function DashboardPage() {
           <span className="font-medium">Complaints</span>
           <span className="text-brand-600">✎</span>
         </Link>
+        {(role === "owner" || role === "manager") && (
+          <>
+            <Link href="/rooms/setup" className="card flex items-center justify-between hover:border-brand-400">
+              <span className="font-medium">Room setup</span>
+              <span className="text-brand-600">▤</span>
+            </Link>
+            <Link href="/settings" className="card flex items-center justify-between hover:border-brand-400">
+              <span className="font-medium">Branches</span>
+              <span className="text-brand-600">⚙</span>
+            </Link>
+          </>
+        )}
       </div>
     </div>
   );
