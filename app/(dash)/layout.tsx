@@ -11,7 +11,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <PWA />
           <Nav />
           <main className="min-w-0 flex-1 pb-24 md:pb-0">
-            <div className="mx-auto max-w-7xl p-3 sm:p-4 md:p-6">{children}</div>
+            <div className="w-full p-3 sm:p-4 md:p-6">{children}</div>
           </main>
         </div>
       </BranchProvider>
