@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { signedUrl } from "@/lib/data";
 import { useAuth } from "@/components/auth";
 import { Badge, Card, Empty, ErrorText, Spinner, TableWrap } from "@/components/ui";
-import { dateLabel, inr, monthLabel, sixDigitPin } from "@/lib/format";
+import { dateLabel, inr, monthLabel, sixDigitPin, waLink } from "@/lib/format";
 import type { Inmate, InvoiceBalance, Payment, Room } from "@/lib/types";
 
 export default function InmateDetail() {
@@ -70,6 +70,16 @@ export default function InmateDetail() {
   if (!inmate) return <Empty text="Inmate not found." />;
 
   const balance = invoices.reduce((s, i) => s + Number(i.pending_amount || 0), 0);
+  const dueBills = invoices.filter((i) => Number(i.pending_amount || 0) > 0);
+  const reminderText =
+    `Hello ${inmate.full_name}, this is a rent reminder from Sai Rama Men's PG. ` +
+    `Pending rent: ${inr(balance)}` +
+    (dueBills.length
+      ? ` (${dueBills
+          .map((i) => `${monthLabel(i.period_month)}: ${inr(i.pending_amount)}, due ${dateLabel(i.due_date)}`)
+          .join("; ")})`
+      : "") +
+    `. Kindly pay at the office. Thank you.`;
   const row = (label: string, value: string | null | undefined) => (
     <div>
       <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
@@ -104,6 +114,17 @@ export default function InmateDetail() {
         </div>
         <div className="flex gap-2">
           <Link href="/inmates" className="btn-ghost">Back</Link>
+          {balance > 0 && (
+            <a
+              href={waLink(inmate.mobile, reminderText)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-ghost"
+              title="Open WhatsApp with a ready rent reminder message"
+            >
+              Send rent reminder
+            </a>
+          )}
           {can(["owner", "manager"]) && (
             <Link href={`/inmates/new?id=${inmate.id}`} className="btn-ghost">Edit</Link>
           )}

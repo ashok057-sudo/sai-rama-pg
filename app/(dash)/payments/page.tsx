@@ -7,7 +7,7 @@ import { ensureInvoices, loadInvoices, nextReceiptNo } from "@/lib/data";
 import { useAuth } from "@/components/auth";
 import { useBranch } from "@/components/branch";
 import { Badge, Card, Empty, ErrorText, Field, Modal, Spinner, Stat, TableWrap } from "@/components/ui";
-import { dateLabel, inr, monthLabel, monthOptions, today } from "@/lib/format";
+import { dateLabel, inr, monthLabel, monthOptions, today, waLink } from "@/lib/format";
 import type { InvoiceBalance, PayMethod } from "@/lib/types";
 
 export default function PaymentsPage() {
@@ -78,6 +78,15 @@ export default function PaymentsPage() {
     if (error) return setError(error.message);
     setSavedReceipt({ no: receipt, paymentId: saved?.id || null });
     await load();
+  }
+
+  function reminderMessage(r: InvoiceBalance) {
+    const hostel = branch?.name || "Sai Rama Men's PG";
+    return (
+      `Hello ${r.full_name}, this is a rent reminder from ${hostel}. ` +
+      `Your rent balance of ${inr(r.pending_amount)} for ${monthLabel(r.period_month)} is due on ${dateLabel(r.due_date)}. ` +
+      `Kindly pay at the office. Thank you.`
+    );
   }
 
   const billed = rows.reduce((s, r) => s + Number(r.rent_amount) + Number(r.carry_forward), 0);
@@ -151,9 +160,22 @@ export default function PaymentsPage() {
                     </Badge>
                   </td>
                   <td className="td">
-                    {r.pending_amount > 0 && mayCollect && (
-                      <button className="btn-primary px-3 py-1" onClick={() => openCollect(r)}>Collect</button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {r.pending_amount > 0 && mayCollect && (
+                        <button className="btn-primary px-3 py-1" onClick={() => openCollect(r)}>Collect</button>
+                      )}
+                      {r.pending_amount > 0 && (
+                        <a
+                          className="btn-ghost px-3 py-1"
+                          href={waLink(r.mobile, reminderMessage(r))}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Open WhatsApp with a ready rent reminder message"
+                        >
+                          Remind
+                        </a>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

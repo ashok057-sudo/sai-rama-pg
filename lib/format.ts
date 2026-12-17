@@ -50,6 +50,16 @@ export function sixDigitPin(): string {
   return String(n);
 }
 
+/** Build a WhatsApp chat link for an Indian mobile number, with a ready message. */
+export function waLink(mobile: string | null | undefined, text: string): string {
+  let d = String(mobile || "").replace(/\D/g, "");
+  if (d.length === 10) d = "91" + d;
+  else if (d.length === 11 && d.startsWith("0")) d = "91" + d.slice(1);
+  else if (d.length === 12 && d.startsWith("91")) d = d;
+  else if (d.length > 10) d = "91" + d.slice(-10);
+  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
+}
+
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
 }
