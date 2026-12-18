@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Bar,
@@ -32,10 +32,117 @@ interface Extra {
   pending: number;
 }
 
+interface RoomBedCount {
+  id: string;
+  floor: number;
+  room: string;
+  occupied: number;
+  vacant: number;
+}
+
+const ordinal = (n: number) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+const floorLabel = (f: number) => (f === 0 ? "Ground Floor" : `${ordinal(f)} Floor`);
+
+function BedStat({
+  title,
+  label,
+  value,
+  tone,
+  icon,
+  hint,
+  items,
+  unit,
+  align = "left",
+  open,
+  onOpen,
+  onClose,
+}: {
+  title: string;
+  label: string;
+  value: ReactNode;
+  tone: "good" | "bad";
+  icon: string;
+  hint?: string;
+  items: { id: string; text: string; count: number }[];
+  unit: string;
+  align?: "left" | "right";
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  return (
+    <div
+      ref={ref}
+      className="relative"
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") onOpen();
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") onClose();
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => (open ? onClose() : onOpen())}
+        aria-expanded={open}
+        aria-label={`${label}: show room details`}
+        className="block w-full cursor-pointer rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      >
+        <Stat label={label} value={value} tone={tone} icon={icon} hint={hint} />
+      </button>
+      {open && (
+        <div className={"absolute top-full z-30 pt-2 " + (align === "right" ? "right-0" : "left-0")}>
+          <div className="w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+            <p className="px-2 pb-2 text-sm font-bold text-slate-900">{title}</p>
+            {items.length === 0 ? (
+              <p className="px-2 py-3 text-sm text-slate-500">No rooms with {unit} beds.</p>
+            ) : (
+              <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
+                {items.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between gap-3 px-2 py-2 text-sm">
+                    <span className="truncate text-slate-700">{r.text}</span>
+                    <span className={cx("shrink-0 font-semibold", tone === "good" ? "text-emerald-600" : "text-rose-600")}>
+                      {r.count} {unit}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { profile, role } = useAuth();
   const { branchId, branch } = useBranch();
   const [beds, setBeds] = useState<BedSummary | null>(null);
+  const [roomBeds, setRoomBeds] = useState<RoomBedCount[]>([]);
+  const [openPop, setOpenPop] = useState<"occupied" | "available" | null>(null);
   const [fin, setFin] = useState<MonthFinance[]>([]);
   const [extra, setExtra] = useState<Extra>({
     admissionsMonth: 0,
@@ -60,6 +167,29 @@ export default function DashboardPage() {
           supabase().from("inmates").select("id", { count: "exact", head: true }).eq("branch_id", branchId).eq("vacate_date", today()),
         ]);
 
+      const [{ data: roomRows }, { data: bedRows }] = await Promise.all([
+        supabase()
+          .from("rooms")
+          .select("id, room_number, floor")
+          .eq("branch_id", branchId)
+          .eq("is_active", true)
+          .order("room_number"),
+        supabase().from("beds").select("room_id, status"),
+      ]);
+      const allBeds = (bedRows || []) as { room_id: string; status: string }[];
+      setRoomBeds(
+        ((roomRows || []) as { id: string; room_number: string; floor: number }[]).map((r) => {
+          const rb = allBeds.filter((b) => b.room_id === r.id);
+          return {
+            id: r.id,
+            floor: r.floor,
+            room: r.room_number,
+            occupied: rb.filter((b) => b.status === "occupied").length,
+            vacant: rb.filter((b) => b.status === "available").length,
+          };
+        }),
+      );
+
       const [b, f, p] = await Promise.all([
         loadBedSummary(branchId),
         loadFinance(6, branchId),
@@ -77,6 +207,31 @@ export default function DashboardPage() {
       setLoading(false);
     })();
   }, [branchId]);
+
+  const sortRooms = (list: RoomBedCount[]) =>
+    [...list].sort(
+      (a, b) =>
+        a.floor - b.floor ||
+        a.room.localeCompare(b.room, undefined, { numeric: true, sensitivity: "base" }),
+    );
+  const occupiedRooms = useMemo(
+    () =>
+      sortRooms(roomBeds.filter((r) => r.occupied > 0)).map((r) => ({
+        id: r.id,
+        text: `${floorLabel(r.floor)} - Room ${r.room}`,
+        count: r.occupied,
+      })),
+    [roomBeds],
+  );
+  const vacantRooms = useMemo(
+    () =>
+      sortRooms(roomBeds.filter((r) => r.vacant > 0)).map((r) => ({
+        id: r.id,
+        text: `${floorLabel(r.floor)} - Room ${r.room}`,
+        count: r.vacant,
+      })),
+    [roomBeds],
+  );
 
   if (loading) return <Spinner />;
 
@@ -127,8 +282,34 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Total Rooms" value={beds?.total_rooms ?? 0} icon="▤" />
         <Stat label="Total Beds" value={beds?.total_beds ?? 0} icon="▦" />
-        <Stat label="Occupied Beds" value={beds?.occupied_beds ?? 0} tone="bad" icon="◉" />
-        <Stat label="Available Beds" value={beds?.available_beds ?? 0} tone="good" icon="✓" />
+        <BedStat
+          title="Occupied Beds Details"
+          label="Occupied Beds"
+          value={beds?.occupied_beds ?? 0}
+          tone="bad"
+          icon="◉"
+          hint="Hover or tap for room list"
+          items={occupiedRooms}
+          unit="occupied"
+          align="left"
+          open={openPop === "occupied"}
+          onOpen={() => setOpenPop("occupied")}
+          onClose={() => setOpenPop(null)}
+        />
+        <BedStat
+          title="Vacant Beds Details"
+          label="Available Beds"
+          value={beds?.available_beds ?? 0}
+          tone="good"
+          icon="✓"
+          hint="Hover or tap for room list"
+          items={vacantRooms}
+          unit="vacant"
+          align="right"
+          open={openPop === "available"}
+          onOpen={() => setOpenPop("available")}
+          onClose={() => setOpenPop(null)}
+        />
         <Stat label="Active Inmates" value={beds?.active_inmates ?? 0} icon="☺" />
         <Stat label="New Admissions" value={extra.admissionsMonth} hint="This month" icon="＋" />
         <Stat label="Vacated" value={extra.vacatedMonth} hint="This month" icon="⤺" />
