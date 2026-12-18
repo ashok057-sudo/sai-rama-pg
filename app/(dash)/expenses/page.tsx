@@ -5,12 +5,14 @@ import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/lib/data";
 import { useAuth } from "@/components/auth";
 import { useBranch } from "@/components/branch";
-import { Badge, Card, Empty, ErrorText, Field, Spinner, Stat } from "@/components/ui";
+import { Badge, Card, Empty, ErrorText, Field, Modal, Spinner, Stat } from "@/components/ui";
 import { CATEGORY_LABEL } from "@/lib/types";
 import { dateLabel, downloadCsv, inr, today } from "@/lib/format";
 import type { Expense, PayMethod } from "@/lib/types";
 
-const CATEGORIES = Object.keys(CATEGORY_LABEL);
+type Cat = { id: string; name: string; value: string };
+const BUILTIN: Cat[] = Object.entries(CATEGORY_LABEL).map(([value, name]) => ({ id: "", name, value }));
+
 type Range = "day" | "week" | "month" | "year";
 
 function startOf(range: Range): string {
@@ -34,13 +36,52 @@ export default function ExpensesPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Categories
+  const [cats, setCats] = useState<Cat[]>(BUILTIN);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [newCat, setNewCat] = useState("");
+  const [catBusy, setCatBusy] = useState(false);
+  const [catError, setCatError] = useState("");
+  const [editId, setEditId] = useState("");
+  const [editName, setEditName] = useState("");
+
+  // Add expense form
   const [date, setDate] = useState(today());
-  const [category, setCategory] = useState("grocery");
+  const [category, setCategory] = useState(BUILTIN[0].value);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PayMethod>("cash");
   const [vendor, setVendor] = useState("");
   const [bill, setBill] = useState<File | null>(null);
+
+  const loadCats = useCallback(async () => {
+    if (!branchId) return;
+    const { data, error } = await supabase()
+      .from("expense_categories")
+      .select("id, name")
+      .eq("branch_id", branchId)
+      .order("name");
+    if (error) {
+      // Table not created yet: keep the built-in list so the page still works.
+      setCats(BUILTIN);
+      return;
+    }
+    const list: Cat[] = ((data || []) as { id: string; name: string }[]).map((c) => ({
+      id: c.id,
+      name: c.name,
+      value: c.name,
+    }));
+    if (list.length > 0) setCats(list);
+    else setCats([]);
+  }, [branchId]);
+
+  useEffect(() => {
+    loadCats();
+  }, [loadCats]);
+
+  useEffect(() => {
+    if (cats.length > 0 && !cats.some((c) => c.value === category)) setCategory(cats[0].value);
+  }, [cats, category]);
 
   const load = useCallback(async () => {
     if (!branchId) return;
@@ -64,6 +105,7 @@ export default function ExpensesPage() {
     e.preventDefault();
     const amt = Number(amount);
     if (!amt || amt <= 0) return setError("Enter a valid amount.");
+    if (!category) return setError("Pick a category.");
     setBusy(true);
     setError("");
     const billUrl = bill ? await uploadFile("bills", bill, "bill") : null;
@@ -86,6 +128,81 @@ export default function ExpensesPage() {
     load();
   }
 
+  function catLabel(key: string): string {
+    return cats.find((c) => c.value === key)?.name || CATEGORY_LABEL[key] || key;
+  }
+
+  async function addCategory() {
+    const name = newCat.trim();
+    setCatError("");
+    if (!name) return setCatError("Type a category name.");
+    if (name.length > 60) return setCatError("Keep the name under 60 letters.");
+    if (!mayEdit) return;
+    if (cats.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      return setCatError("This category already exists.");
+    }
+    setCatBusy(true);
+    const { error } = await supabase().from("expense_categories").insert({ branch_id: branchId, name });
+    setCatBusy(false);
+    if (error) {
+      return setCatError(
+        error.message.toLowerCase().includes("duplicate")
+          ? "This category already exists."
+          : "Could not add the category. Run expense-categories.sql in Supabase first.",
+      );
+    }
+    setNewCat("");
+    loadCats();
+  }
+
+  function startEdit(c: Cat) {
+    setCatError("");
+    setEditId(c.id);
+    setEditName(c.name);
+  }
+
+  async function saveEdit(c: Cat) {
+    const name = editName.trim();
+    setCatError("");
+    if (!name) return setCatError("Type a category name.");
+    if (name.length > 60) return setCatError("Keep the name under 60 letters.");
+    if (name.toLowerCase() !== c.name.toLowerCase() && cats.some((x) => x.name.toLowerCase() === name.toLowerCase())) {
+      return setCatError("This category already exists.");
+    }
+    if (!mayEdit) return;
+    setCatBusy(true);
+    // Old expenses under the old name now show the new name too.
+    if (name !== c.name) {
+      const { error: e1 } = await supabase()
+        .from("expenses")
+        .update({ category: name })
+        .eq("branch_id", branchId)
+        .eq("category", c.name);
+      if (e1) {
+        setCatBusy(false);
+        return setCatError(e1.message);
+      }
+    }
+    const { error: e2 } = await supabase().from("expense_categories").update({ name }).eq("id", c.id);
+    setCatBusy(false);
+    if (e2) return setCatError(e2.message);
+    setEditId("");
+    setEditName("");
+    loadCats();
+    load();
+  }
+
+  async function removeCategory(c: Cat) {
+    if (!mayEdit) return;
+    setCatError("");
+    if (!window.confirm(`Delete category "${c.name}"? Old expenses keep this name.`)) return;
+    setCatBusy(true);
+    const { error } = await supabase().from("expense_categories").delete().eq("id", c.id);
+    setCatBusy(false);
+    if (error) return setCatError(error.message);
+    loadCats();
+  }
+
   const total = rows.reduce((s, r) => s + Number(r.amount), 0);
   const byCategory = rows.reduce<Record<string, number>>((acc, r) => {
     acc[r.category] = (acc[r.category] || 0) + Number(r.amount);
@@ -101,7 +218,19 @@ export default function ExpensesPage() {
             {branch ? branch.name + " · " : ""}Record every rupee that leaves the hostel.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {mayEdit && (
+            <button
+              className="btn-ghost"
+              onClick={() => {
+                setCatError("");
+                setEditId("");
+                setManageOpen(true);
+              }}
+            >
+              ⚙ Manage Categories
+            </button>
+          )}
           <select className="field w-28" value={range} onChange={(e) => setRange(e.target.value as Range)}>
             <option value="day">Today</option>
             <option value="week">7 days</option>
@@ -118,7 +247,7 @@ export default function ExpensesPage() {
           .sort((a, b) => b[1] - a[1])
           .slice(0, 3)
           .map(([k, v]) => (
-            <Stat key={k} label={CATEGORY_LABEL[k] || k} value={inr(v)} />
+            <Stat key={k} label={catLabel(k)} value={inr(v)} />
           ))}
       </div>
 
@@ -132,8 +261,8 @@ export default function ExpensesPage() {
             </Field>
             <Field label="Category">
               <select className="field" value={category} onChange={(e) => setCategory(e.target.value)}>
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>
+                {cats.map((c) => (
+                  <option key={c.id || c.value} value={c.value}>{c.name}</option>
                 ))}
               </select>
             </Field>
@@ -174,7 +303,7 @@ export default function ExpensesPage() {
             {rows.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-3">
                 <div>
-                  <p className="text-sm font-medium">{CATEGORY_LABEL[r.category] || r.category}</p>
+                  <p className="text-sm font-medium">{catLabel(r.category)}</p>
                   <p className="text-xs text-slate-500">
                     {dateLabel(r.expense_date)}
                     {r.vendor_name ? ` · ${r.vendor_name}` : ""}
@@ -190,6 +319,119 @@ export default function ExpensesPage() {
           </ul>
         )}
       </Card>
+
+      <Modal open={manageOpen} onClose={() => setManageOpen(false)} title="Manage Expense Categories">
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <input
+              className="field"
+              placeholder="New category name"
+              value={newCat}
+              maxLength={60}
+              onChange={(e) => setNewCat(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addCategory();
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="btn-primary shrink-0 px-4"
+              disabled={catBusy}
+              onClick={addCategory}
+              aria-label="Add category"
+              title="Add category"
+            >
+              ＋
+            </button>
+          </div>
+
+          <ErrorText>{catError}</ErrorText>
+
+          {cats.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">
+              No categories yet. Type a name above and press ＋.
+            </p>
+          ) : (
+            <ul className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
+              {cats.map((c) => (
+                <li
+                  key={c.id || c.value}
+                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-1.5"
+                >
+                  {editId && editId === c.id ? (
+                    <>
+                      <input
+                        className="field flex-1"
+                        value={editName}
+                        maxLength={60}
+                        autoFocus
+                        onChange={(e) => setEditName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            saveEdit(c);
+                          }
+                          if (e.key === "Escape") setEditId("");
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn-primary px-3 py-1 text-xs"
+                        disabled={catBusy}
+                        onClick={() => saveEdit(c)}
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost px-3 py-1 text-xs"
+                        onClick={() => setEditId("")}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="flex-1 break-words py-1 text-sm text-slate-800">{c.name}</span>
+                      {c.id && (
+                        <>
+                          <button
+                            type="button"
+                            className="rounded-md p-1.5 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                            aria-label={`Rename ${c.name}`}
+                            title="Rename"
+                            onClick={() => startEdit(c)}
+                          >
+                            ✎
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-md p-1.5 text-rose-600 hover:bg-rose-100"
+                            aria-label={`Delete ${c.name}`}
+                            title="Delete"
+                            onClick={() => removeCategory(c)}
+                          >
+                            🗑
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="flex justify-end pt-1">
+            <button type="button" className="btn-ghost" onClick={() => setManageOpen(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
