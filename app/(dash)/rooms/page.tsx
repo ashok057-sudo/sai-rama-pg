@@ -330,7 +330,7 @@ export default function RoomsPage() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {floorRooms.map((room) => {
               const { list, occupied, vacant, total } = roomStats(room);
               const tone = occupied === 0 ? "empty" : vacant === 0 ? "full" : "partial";
