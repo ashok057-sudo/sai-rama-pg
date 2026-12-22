@@ -330,7 +330,12 @@ export default function RoomsPage() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className={cx(
+              "grid gap-4 sm:grid-cols-2",
+              floor === 1 ? "lg:grid-cols-3" : "lg:grid-cols-4",
+            )}
+          >
             {floorRooms.map((room) => {
               const { list, occupied, vacant, total } = roomStats(room);
               const tone = occupied === 0 ? "empty" : vacant === 0 ? "full" : "partial";
